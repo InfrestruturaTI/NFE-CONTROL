@@ -35,15 +35,14 @@ A carga pode ser interrompida e retomada, sem duplicar notas. Ela para sozinha a
 
 ## Publicar na Vercel
 
-Importe este repositório com a raiz do projeto em `/`. O `vercel.json` já define o build. Variáveis de ambiente:
+Importe este repositório e deixe **Root Directory vazio** (não escolha `painel-app`, senão o build falha e as funções de `api/` não sobem). O `vercel.json` já define o build. Variáveis de ambiente:
 
 | Variável | Valor |
 |---|---|
 | `VITE_SUPABASE_URL` | URL do projeto |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Chave publishable |
-| `SUPABASE_URL` | URL do projeto |
 | `SUPABASE_SECRET_KEY` | Chave secret (só no servidor, nunca com prefixo `VITE_`) |
-| `ADMIN_EMAILS` | E-mails dos administradores fixos, separados por vírgula |
+| `ADMIN_EMAILS` | Opcional: e-mails dos administradores fixos, separados por vírgula |
 
 ## Papéis
 

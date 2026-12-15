@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js'
 import { armazem } from '../scripts/armazem-supabase.mjs'
 import { atender } from '../scripts/pedido-xml.mjs'
 
-const URL = process.env.SUPABASE_URL, SECRET = process.env.SUPABASE_SECRET_KEY
+const URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL, SECRET = process.env.SUPABASE_SECRET_KEY
 export const config = { maxDuration: 60 }
 
 export default async function handler(req, res) {

@@ -1,14 +1,16 @@
 // Função da Vercel para o painel de admin. Roda só no servidor: é o único lugar que usa a chave secret.
 // Variáveis de ambiente (Vercel > Settings > Environment Variables):
-//   SUPABASE_URL          https://<projeto>.supabase.co
+//   SUPABASE_URL          https://<projeto>.supabase.co (sem ela, usa VITE_SUPABASE_URL)
 //   SUPABASE_SECRET_KEY   sb_secret_...  (NUNCA no front-end)
 //   ADMIN_EMAILS          e-mails que sempre são admin, separados por vírgula (ex.: o primeiro administrador)
 import { createClient } from '@supabase/supabase-js'
 
-const URL = process.env.SUPABASE_URL
+const URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
 const SECRET = process.env.SUPABASE_SECRET_KEY
 const ADMINS = (process.env.ADMIN_EMAILS || '').toLowerCase().split(/[\s,;]+/).filter(Boolean)
-const ORIGENS = ['https://monitoramente-de-nfec-phi.vercel.app', 'null'] // 'null' = painel aberto como arquivo local
+// Endereço do site: a Vercel informa o de produção. SITE_URL só é preciso para forçar outro.
+const SITE = (process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? 'https://' + process.env.VERCEL_PROJECT_PRODUCTION_URL : 'http://localhost:5173')).replace(/\/+$/, '')
+const ORIGENS = [SITE, 'null'] // 'null' = painel aberto como arquivo local
 
 const ehAdmin = u => !!u && (ADMINS.includes((u.email || '').toLowerCase()) || u.app_metadata?.papel === 'admin')
 // Gestor = administrador com limites: cuida só de usuários comuns e dos nomes das lojas
@@ -64,7 +66,7 @@ export default async function handler(req, res) {
     if (gestor && papelDe(data.user) !== 'usuario') throw new Error('Gestores só podem alterar usuários comuns.')
     return data.user
   }
-  const retorno = typeof redirectTo === 'string' && /^https:\/\/monitoramente-de-nfec-phi\.vercel\.app\//.test(redirectTo) ? redirectTo : 'https://monitoramente-de-nfec-phi.vercel.app/'
+  const retorno = typeof redirectTo === 'string' && redirectTo.startsWith(SITE + '/') ? redirectTo : SITE + '/'
 
   try {
     switch (acao) {

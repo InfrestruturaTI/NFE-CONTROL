@@ -12,5 +12,6 @@ export const SUPABASE_ANON_KEY: string = import.meta.env.VITE_SUPABASE_PUBLISHAB
 export const API_XML = location.protocol === 'file:' ? '' : '/api/xml'
 
 // Função de admin (Vercel). Com o painel aberto como arquivo local, usa a do site publicado.
-export const SITE = 'https://monitoramente-de-nfec-phi.vercel.app/'
+// Só nesse caso é preciso informar VITE_SITE_URL (https://.../) em .env.local.
+export const SITE: string = import.meta.env.VITE_SITE_URL || 'http://localhost:5173/'
 export const API_ADMIN = (location.protocol === 'file:' ? SITE.slice(0, -1) : '') + '/api/admin'
