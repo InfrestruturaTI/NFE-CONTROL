@@ -10,7 +10,7 @@ React + Vite no navegador, Supabase (banco, login e arquivos) e funções da Ver
 |---|---|
 | `painel-app/` | Código do painel (React + TypeScript) |
 | `api/` | Funções da Vercel: `admin.js` (usuários) e `xml.js` (XMLs, exige login) |
-| `supabase/` | Estrutura do banco. `INSTALAR-TUDO.sql` reúne as migrações 001 a 009 |
+| `supabase/` | Estrutura do banco. `INSTALAR-TUDO.sql` reúne as migrações 001 a 010 |
 | `scripts/` | Carga do banco e arquivo compacto de XMLs (Node.js) |
 | `consultas/` | Consultas para rodar no SSMS do servidor da loja (somente leitura) |
 | `ferramentas/` | Scripts do Windows para exportar e processar XMLs |

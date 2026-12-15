@@ -148,6 +148,10 @@ export async function baixarPdfs(notas: NotaBusca[], progresso: (m: string) => v
 // ---------- comparativo ----------
 export interface LinhaComp { mes: string; cprod: string; xprod: string; quantidade: number; valor: number; notas: number }
 export async function comparativo(meses: string[], cnpjs: string[] | null) {
+  // migração 010: tudo numa resposta só. Sem ela, busca em páginas (cada página refaz a conta no banco)
+  const tudo = await cliente().rpc('nfce_comparativo_tudo', { p_meses: meses, p_cnpjs: cnpjs })
+  if (!tudo.error) return (tudo.data as [string, string, string, number, number, number][]).map(([mes, cprod, xprod, quantidade, valor, notas]): LinhaComp => ({ mes, cprod, xprod, quantidade, valor, notas }))
+  if (tudo.error.code !== 'PGRST202') throw new Error(semFuncao(tudo.error.message))
   const out: LinhaComp[] = []
   for (let p = 0; ; p++) {
     const { data, error } = await cliente().rpc('nfce_comparativo', { p_meses: meses, p_cnpjs: cnpjs }).range(p * 1000, p * 1000 + 999)
