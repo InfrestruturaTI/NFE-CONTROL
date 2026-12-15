@@ -1,0 +1,9 @@
+node_modules
+painel-app/node_modules
+XMLs
+resultados
+Painel/dados
+consultas
+ferramentas
+supabase
+*.bat
