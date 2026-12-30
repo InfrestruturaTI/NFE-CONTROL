@@ -9,8 +9,8 @@ React + Vite no navegador, Supabase (banco, login e arquivos) e funções da Ver
 | Pasta | O que tem |
 |---|---|
 | `painel-app/` | Código do painel (React + TypeScript) |
-| `api/` | Funções da Vercel: `admin.js` (usuários) e `xml.js` (XMLs, exige login) |
-| `supabase/` | Estrutura do banco. `INSTALAR-TUDO.sql` reúne as migrações 001 a 010 |
+| `api/` | Funções da Vercel: `admin.js` (usuários), `xml.js` (XMLs, exige login), `robo.js` (aba Buscar XMLs, administradores e gestores) e `robo-agente.js` (chamada pelo robô, exige `ROBO_CHAVE`) |
+| `supabase/` | Estrutura do banco. `INSTALAR-TUDO.sql` reúne as migrações 001 a 010; a `011_automacao.sql` (aba Buscar XMLs) roda depois |
 | `scripts/` | Carga do banco e arquivo compacto de XMLs (Node.js) |
 | `consultas/` | Consultas para rodar no SSMS do servidor da loja (somente leitura) |
 | `ferramentas/` | Scripts do Windows para exportar e processar XMLs |
@@ -43,11 +43,12 @@ Importe este repositório e deixe **Root Directory vazio** (não escolha `painel
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Chave publishable |
 | `SUPABASE_SECRET_KEY` | Chave secret (só no servidor, nunca com prefixo `VITE_`) |
 | `ADMIN_EMAILS` | Opcional: e-mails dos administradores fixos, separados por vírgula |
+| `ROBO_CHAVE` | Opcional: só se o robô for falar com o site publicado. Texto aleatório de 32 letras ou mais, igual ao do PC do robô |
 
 ## Papéis
 
 - **Administrador:** acesso total.
-- **Gestor:** gerencia apenas usuários comuns.
+- **Gestor:** gerencia apenas usuários comuns e controla a busca de XMLs.
 - **Usuário:** consulta o painel.
 
 ## O que não entra no repositório

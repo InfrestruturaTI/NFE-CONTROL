@@ -1,6 +1,6 @@
 // Banco central no Supabase (tabelas de supabase/INSTALAR-TUDO.sql)
 import { createClient } from '@supabase/supabase-js'
-import { API_ADMIN, API_XML, SITE, SUPABASE_ANON_KEY, SUPABASE_URL } from '../config'
+import { API_ADMIN, API_ROBO, API_XML, SITE, SUPABASE_ANON_KEY, SUPABASE_URL } from '../config'
 import { calcLacunas, type Cancelamento, type RawMes, type RawNote, type Resumo } from './data'
 import { gz } from './db'
 
@@ -21,15 +21,17 @@ export const sb = remoto ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth:
 // Para onde os links dos e-mails devem voltar
 export const urlRetorno = () => location.protocol === 'file:' ? SITE : location.origin + location.pathname
 
-// Chamada à função /api/admin (servidor), com a sessão do usuário logado
-export async function apiAdmin<T>(corpo: Record<string, unknown>): Promise<T> {
+// Chamadas às funções /api/admin e /api/robo (servidor), com a sessão do usuário logado
+export const apiAdmin = <T>(corpo: Record<string, unknown>) => apiServidor<T>(API_ADMIN, { redirectTo: urlRetorno(), ...corpo })
+export const apiRobo = <T>(corpo: Record<string, unknown>) => apiServidor<T>(API_ROBO, corpo)
+async function apiServidor<T>(url: string, corpo: Record<string, unknown>): Promise<T> {
   const { data } = await cliente().auth.getSession()
   let r: Response
   try {
-    r = await fetch(API_ADMIN, {
+    r = await fetch(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (data.session?.access_token || '') },
-      body: JSON.stringify({ redirectTo: urlRetorno(), ...corpo }),
+      body: JSON.stringify(corpo),
     })
   } catch { throw new Error('Sem conexão com o servidor do painel.') }
   const j = await r.json().catch(() => ({ erro: `Resposta inválida do servidor (${r.status})` }))

@@ -24,12 +24,12 @@ const renomear = (): Plugin => ({
 const ARQUIVO_XML = resolve(import.meta.dirname, '../../backup-compactado')
 
 export default defineConfig(({ command, mode }) => {
-  const env = loadEnv(mode, import.meta.dirname), segredo = loadEnv(mode, import.meta.dirname, ['SUPABASE_SECRET_KEY', 'ADMIN_EMAILS'])   // só no servidor
+  const env = loadEnv(mode, import.meta.dirname), segredo = loadEnv(mode, import.meta.dirname, ['SUPABASE_SECRET_KEY', 'ADMIN_EMAILS', 'ROBO_CHAVE'])   // só no servidor
   return {
   plugins: [react(), tailwindcss(), viteSingleFile(), renomear(),
     apiXmlLocal({ dir: ARQUIVO_XML, url: env.VITE_SUPABASE_URL, chave: env.VITE_SUPABASE_PUBLISHABLE_KEY }) as Plugin,
-    apiAdminLocal({ arquivo: resolve(import.meta.dirname, '../api/admin.js'), url: env.VITE_SUPABASE_URL, chave: env.VITE_SUPABASE_PUBLISHABLE_KEY,
-      secret: segredo.SUPABASE_SECRET_KEY, admins: segredo.ADMIN_EMAILS }) as Plugin],
+    apiAdminLocal({ arquivo: resolve(import.meta.dirname, '../api/admin.js'), robo: resolve(import.meta.dirname, '../api/robo.js'), agente: resolve(import.meta.dirname, '../api/robo-agente.js'), url: env.VITE_SUPABASE_URL, chave: env.VITE_SUPABASE_PUBLISHABLE_KEY,
+      secret: segredo.SUPABASE_SECRET_KEY, admins: segredo.ADMIN_EMAILS, roboChave: segredo.ROBO_CHAVE }) as Plugin],
   base: './',
   publicDir: command === 'serve' ? '../Painel' : false,
   build: { outDir: OUT, emptyOutDir: false, chunkSizeWarningLimit: 2000 },

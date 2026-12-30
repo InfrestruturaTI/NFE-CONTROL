@@ -15,3 +15,4 @@ export const API_XML = location.protocol === 'file:' ? '' : '/api/xml'
 // Só nesse caso é preciso informar VITE_SITE_URL (https://.../) em .env.local.
 export const SITE: string = import.meta.env.VITE_SITE_URL || 'http://localhost:5173/'
 export const API_ADMIN = (location.protocol === 'file:' ? SITE.slice(0, -1) : '') + '/api/admin'
+export const API_ROBO = API_ADMIN.replace(/admin$/, 'robo')   // controle do robô (aba Buscar XMLs)

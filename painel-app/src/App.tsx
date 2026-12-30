@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { ChartColumnBig, CloudUpload, Database, DatabaseZap, FileUp, FileX2, LayoutDashboard, LoaderCircle, LogOut, Moon, ReceiptText, ShieldCheck, Sun, Upload, UserRound } from 'lucide-react'
+import { Bot, ChartColumnBig, CloudUpload, Database, DatabaseZap, FileUp, FileX2, LayoutDashboard, LoaderCircle, LogOut, Moon, ReceiptText, ShieldCheck, Sun, Upload, UserRound } from 'lucide-react'
 import { carregarIndice, geradoEm, montarLojas, type Loja, type Pendente } from './lib/data'
 import { protegerArmazenamento } from './lib/db'
 import { cidade, fmtCnpj, mesLabel, nf } from './lib/format'
@@ -8,6 +8,7 @@ import { enviarPublicados, importar } from './lib/importer'
 import { baixar } from './lib/pdf'
 import { apiAdmin, espacoRemoto, linkInicial, remoto, sb, type Espaco } from './lib/remote'
 import { Admin, type Papel } from './components/Admin'
+import { Automacao } from './components/Automacao'
 import { Busca } from './components/Busca'
 import { Comparativo } from './components/Comparativo'
 import { PaletaCtx, paleta } from './components/charts'
@@ -19,11 +20,11 @@ import { useToast } from './components/Toast'
 import { Button, Card, Empty, Select, Skeleton } from './components/ui'
 
 interface Vista { loja: string; mes: string }
-type Tela = 'painel' | 'notas' | 'comparativo' | 'semnota' | 'admin'
+type Tela = 'painel' | 'notas' | 'comparativo' | 'semnota' | 'automacao' | 'admin'
 const ABAS: { k: Tela; l: string; I: typeof LayoutDashboard }[] = [
-  { k: 'painel', l: 'Painel', I: LayoutDashboard }, { k: 'notas', l: 'Notas', I: ReceiptText },
+  { k: 'painel', l: 'Dashboard', I: LayoutDashboard }, { k: 'notas', l: 'Notas', I: ReceiptText },
   { k: 'comparativo', l: 'Comparativo', I: ChartColumnBig },
-  { k: 'semnota', l: 'Sem nota', I: FileX2 }, { k: 'admin', l: 'Admin', I: ShieldCheck },
+  { k: 'semnota', l: 'Sem nota', I: FileX2 }, { k: 'admin', l: 'Admin', I: ShieldCheck }, { k: 'automacao', l: 'Buscar XMLs', I: Bot },
 ]
 
 export default function App() {
@@ -184,7 +185,7 @@ export default function App() {
           </div>
           {remoto && email && (
             <nav className="scroll-thin mx-auto flex max-w-[1440px] gap-1 overflow-x-auto px-4 sm:px-6" aria-label="Seções">
-              {ABAS.filter(a => a.k !== 'admin' || papel !== 'usuario').map(({ k, l, I: Icone }) => (
+              {ABAS.filter(a => !['admin', 'automacao'].includes(a.k) || papel !== 'usuario').map(({ k, l, I: Icone }) => (
                 <button key={k} onClick={() => { setTela(k); setArqSemNota(null) }} aria-current={tela === k ? 'page' : undefined}
                   className={'-mb-px flex shrink-0 cursor-pointer items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ' + (tela === k ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg')}>
                   <Icone className="size-4" />{l}
@@ -201,6 +202,12 @@ export default function App() {
               <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">Usuários e acessos</h1>
             </div>
             <Admin meuId={uid} gestor={papel === 'gestor'} lojas={lojas || []} onLojas={atualizar} />
+          </>) : tela === 'automacao' && uid ? (<>
+            <div>
+              <p className="font-mono text-[11px] tracking-wider text-muted uppercase">Robô de exportação</p>
+              <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">Buscar XMLs</h1>
+            </div>
+            <Automacao onTerminou={() => { atualizar().then(() => setVersao(x => x + 1)) }} />
           </>) : tela === 'notas' ? (<>
             <div>
               <p className="font-mono text-[11px] tracking-wider text-muted uppercase">Notas fiscais</p>
