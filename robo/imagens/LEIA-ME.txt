@@ -1,0 +1,59 @@
+Recortes PNG usados para reconhecer os elementos na tela.
+Gere todos com:   python mapear.py
+
+-------------------------------------------------------------------
+OPCAO 2 - recorte do proprio elemento (botoes, menus, tiles)
+-------------------------------------------------------------------
+
+    btn_configurar_nf.png    tile "Configurar Nota Fiscal" no Colibri
+                             Launcher, coluna "Usuario". Recorte SO as
+                             duas linhas de texto. NAO pegue a
+                             engrenagem: ela e identica a do tile
+                             "Parametros fiscais" ao lado.
+    btn_entrar.png           botao da tela de login (opcional se ENTER
+                             ja resolver)
+    marca_logado.png         algo que so aparece DEPOIS de logar
+                             (barra de menus, usuario no rodape).
+                             E o que confirma que o login funcionou.
+    menu_arquivos.png        a palavra "Arquivos" na barra de menus
+    item_exportar_xml.png    item "Exportar XML" do menu suspenso
+    btn_carregar_lista.png
+    btn_exportar_xml.png
+    btn_confirmar_export.png opcional - dialogo depois de exportar
+
+    icone_launcher.png       SO se o Colibri Launcher nao abrir sozinho
+                             junto com a sessao (veja LAUNCHER_JA_ABERTO
+                             no config.py). Hoje ele abre, entao nao
+                             precisa deste.
+    campo_usuario.png        so se o sistema pedir usuario
+
+-------------------------------------------------------------------
+OPCAO 6 - ancora + offset (caixas de texto VAZIAS)
+-------------------------------------------------------------------
+
+Caixa de texto vazia nao tem aparencia propria para reconhecer. Entao
+recortamos o ROTULO ao lado e medimos o deslocamento ate a caixa.
+A opcao 6 faz isso e ja imprime o bloco pronto para colar no config.py.
+
+    campo_senha         -> ancora rotulo_senha.png
+    campo_data_inicio   -> ancora rotulo_data_inicio.png
+    campo_data_fim      -> ancora rotulo_data_fim.png
+
+Por que nao usar coordenada fixa: as janelas MULT abrem com alturas
+diferentes (1080 x 1032) e o desktop remoto fica encaixotado no meio da
+janela, com tarja preta em volta. Se a tarja muda, todo x/y absoluto
+escorrega. Offset e relativo, entao sobrevive.
+
+-------------------------------------------------------------------
+Regras de bom recorte
+-------------------------------------------------------------------
+
+- So o texto/icone. Sem borda, sem sombra.
+- Mouse LONGE do elemento na hora de marcar os cantos (hover muda a cor).
+- Nada que mude de conteudo: contador, data, nome de arquivo e,
+  principalmente, o CNPJ ou o nome do servidor - isso faria o recorte
+  servir para um servidor so.
+- 60x20 px de texto ja basta. Recorte grande demais fica fragil.
+
+Os recortes sao COMPARTILHADOS entre todos os servidores: mapeie uma vez
+no MULT 05 e vale para os tres.

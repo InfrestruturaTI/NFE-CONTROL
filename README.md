@@ -12,6 +12,7 @@ React + Vite no navegador, Supabase (banco, login e arquivos) e funções da Ver
 | `api/` | Funções da Vercel: `admin.js` (usuários), `xml.js` (XMLs, exige login), `robo.js` (aba Buscar XMLs, administradores e gestores) e `robo-agente.js` (chamada pelo robô, exige `ROBO_CHAVE`) |
 | `supabase/` | Estrutura do banco. `INSTALAR-TUDO.sql` reúne as migrações 001 a 010; a `011_automacao.sql` (aba Buscar XMLs) roda depois |
 | `scripts/` | Carga do banco e arquivo compacto de XMLs (Node.js) |
+| `robo/` | Robô em Python que roda num PC da empresa, exporta os XMLs nos servidores das lojas e importa no site. Comandado pela aba **Buscar XMLs** ([como instalar](robo/README.md)) |
 | `consultas/` | Consultas para rodar no SSMS do servidor da loja (somente leitura) |
 | `ferramentas/` | Scripts do Windows para exportar e processar XMLs |
 
@@ -43,7 +44,7 @@ Importe este repositório e deixe **Root Directory vazio** (não escolha `painel
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Chave publishable |
 | `SUPABASE_SECRET_KEY` | Chave secret (só no servidor, nunca com prefixo `VITE_`) |
 | `ADMIN_EMAILS` | Opcional: e-mails dos administradores fixos, separados por vírgula |
-| `ROBO_CHAVE` | Opcional: só se o robô for falar com o site publicado. Texto aleatório de 32 letras ou mais, igual ao do PC do robô |
+| `ROBO_CHAVE` | Chave do robô da aba Buscar XMLs. Texto aleatório de 32 letras ou mais, igual ao do PC do robô |
 
 ## Papéis
 

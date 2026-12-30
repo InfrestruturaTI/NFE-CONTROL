@@ -1,0 +1,8 @@
+# Robo de exportacao
+pyautogui>=0.9.54
+pygetwindow>=0.0.9
+pillow
+numpy
+opencv-python
+pytesseract
+pyperclip

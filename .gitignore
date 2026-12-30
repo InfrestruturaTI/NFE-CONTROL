@@ -17,3 +17,11 @@ backup-compactado
 *.tsbuildinfo
 
 XMLs
+
+# robô: senhas, IDs de acesso remoto, prints e idiomas do OCR ficam só no PC dele
+robo/config_local.py
+robo/acesso_site.dat
+robo/logs
+robo/tessdata
+__pycache__
+*.bak

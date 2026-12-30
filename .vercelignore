@@ -7,3 +7,4 @@ consultas
 ferramentas
 supabase
 *.bat
+/robo
