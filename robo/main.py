@@ -180,7 +180,9 @@ def _botao_sim_do_uac():
             area[2] * 3 // 5, area[3] * 3 // 4)
     lido = leitor._texto_rapido(meio)
     if not (leitor._tem("Controle de Conta de Usuario", lido, 4)
-            or leitor._tem("Deseja permitir que este aplicativo", lido, 5)):
+            or leitor._tem("Deseja permitir que este aplicativo", lido, 5)
+            or leitor._tem("User Account Control", lido, 3)
+            or leitor._tem("Do you want to allow this app", lido, 4)):
         return None
     if not leitor._tem("ColibriLauncher.exe", lido, 2):
         _print_tela("02_permissao_de_OUTRO_programa")
@@ -199,7 +201,7 @@ def _botao_sim_do_uac():
                      detalhes[1] + ui.px(dy), ui.px(w), ui.px(h))
             for p in ocr.ler_palavras(regiao=faixa, escala=escala, psm=psm,
                                       conf_min=0):
-                if leitor._limpo(p.txt) == "sim":
+                if leitor._limpo(p.txt) in ("sim", "yes"):
                     return (p.x + p.w // 2, p.y + p.h // 2)
     _print_tela("02_permissao_sem_o_botao_Sim")
     raise ErroRPA("O Windows do servidor pede permissao para abrir o Launcher, "

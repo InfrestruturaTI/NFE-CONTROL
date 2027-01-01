@@ -3,7 +3,12 @@
 ## Comandar pelo NFE Control (aba Buscar XMLs)
 
 1. Entre em https://nfe-control.vercel.app como administrador ou gestor.
-2. Neste PC, abra o Master Control logado e o `Agente NFE Control.bat`.
+   Pode ser de qualquer computador.
+2. No PC do robo, deixe o Master Control aberto e logado, com a tela
+   desbloqueada. O robo liga sozinho com o Windows, sem janela, e volta sozinho
+   se cair (`vigia.pyw`; para isso, abra uma vez o `Instalar neste PC.bat`).
+   Para desligar: `Desligar robo.bat`. Para ligar de novo: botao **Ligar robo**
+   do site, nesse PC, ou `Agente NFE Control.bat`.
 3. Na aba **Buscar XMLs**, escolha as datas e os servidores e clique em
    **Iniciar busca**.
 

@@ -1,6 +1,7 @@
 // Controle do robô que exporta os XMLs (aba Buscar XMLs). Roda só no servidor, com a chave secret.
-// Só administradores e gestores. Ações: painel (situação), criar (nova busca por período) e parar.
+// Só administradores e gestores. Ações: painel (situação), criar (nova busca por período), parar e ligar (só no painel local).
 // Usa as mesmas variáveis de api/admin.js: SUPABASE_URL, SUPABASE_SECRET_KEY e ADMIN_EMAILS.
+import { spawn } from 'node:child_process'
 import { createClient } from '@supabase/supabase-js'
 
 const URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL, SECRET = process.env.SUPABASE_SECRET_KEY
@@ -26,15 +27,26 @@ async function encerrar(c, id, status, detalhe) {
   ok(await c.from('robo_itens').update({ status: 'falha', detalhe, terminado_em: agora() }).eq('execucao', id).in('status', ['rodando', 'importando']))
 }
 
+// Lojas que o robô já importou e de que período. A mesma loja e período importados de novo contam uma vez (a última).
+async function lerImportados(c) {
+  const itens = ok(await c.from('robo_itens').select('servidor,importadas,detalhe,terminado_em,robo_execucoes(inicio,fim)').in('status', ['ok', 'atencao']).order('terminado_em', { ascending: false }).limit(1000))
+  const vistos = new Map()
+  for (const { servidor, importadas, detalhe, terminado_em, robo_execucoes: e } of itens) {
+    const notas = importadas ?? Number(/(\d+) notas .*no sistema/.exec(detalhe)?.[1] || 0), k = `${servidor}|${e.inicio}|${e.fim}`
+    if (notas > 0 && !vistos.has(k)) vistos.set(k, { servidor, inicio: e.inicio, fim: e.fim, notas, em: terminado_em })
+  }
+  return [...vistos.values()]
+}
+
 const ACOES = {
   async painel(c, { id }) {
-    const [estado, historico] = await Promise.all([lerEstado(c), c.from('robo_execucoes').select('*').order('id', { ascending: false }).limit(20).then(ok)])
+    const [estado, historico, importados] = await Promise.all([lerEstado(c), c.from('robo_execucoes').select('*').order('id', { ascending: false }).limit(20).then(ok), lerImportados(c)])
     const alvo = historico.find(e => e.id === id) || historico[0]
     const [itens, log] = alvo ? await Promise.all([
       c.from('robo_itens').select('*').eq('execucao', alvo.id).order('ordem').then(ok),
       c.from('robo_log').select('id,em,nivel,texto').eq('execucao', alvo.id).order('id', { ascending: false }).limit(300).then(ok),
     ]) : [[], []]
-    return { estado: { ...estado, ligado: ligado(estado) }, historico, execucao: alvo || null, itens, log: log.reverse() }
+    return { estado: { ...estado, ligado: ligado(estado) }, historico, importados, execucao: alvo || null, itens, log: log.reverse() }
   },
 
   async criar(c, { inicio, fim, servidores }, user) {
@@ -61,6 +73,17 @@ const ACOES = {
     if (e.status === 'na_fila') await encerrar(c, e.id, 'cancelada', 'Cancelada antes de começar')
     else if (!ligado(await lerEstado(c))) await encerrar(c, e.id, 'interrompida', 'O robô parou de responder')
     else ok(await c.from('robo_execucoes').update({ parar: true }).eq('id', e.id))
+    return { ok: true }
+  },
+
+  // Painel local, no PC do robô: abre o agente pelo registro feito por robo/Instalar neste PC.bat.
+  // Pelo Explorer, para o agente continuar aberto quando o painel local fechar.
+  async ligar() {
+    if (!process.env.ROBO_LOCAL) throw new Recusa('Só o painel aberto no PC do robô consegue ligar o robô.')
+    await new Promise((certo, erro) => {
+      const p = spawn('explorer.exe', ['nfe-robo:ligar'], { detached: true, stdio: 'ignore' })
+      p.on('error', erro); p.on('spawn', () => { p.unref(); certo() })
+    })
     return { ok: true }
   },
 }

@@ -155,15 +155,22 @@ def _nome_confere(cancelar, arquivo):
 
 
 def _ler_nome(cancelar):
+    """Leituras do campo Nome: uma faixa com folga e outra so com o campo (na
+    janela grande, a folga pega tambem a lista de arquivos de cima)."""
     import ocr
-    faixa = (cancelar[0] - ui.px(760), cancelar[1] - ui.px(75), ui.px(610),
-             ui.px(63))
+
+    def faixa(sobe, alto):
+        return (cancelar[0] - ui.px(760), cancelar[1] - ui.px(sobe),
+                ui.px(610), ui.px(alto))
+    larga, campo = faixa(75, 63), faixa(40, 24)
     return ocr._em_paralelo(
         lambda r: "".join(p.txt for l in ocr._linhas(ocr.ler_palavras(
-            regiao=faixa, escala=r[0], psm=r[1], conf_min=0, binarizar=r[2]))
+            regiao=r[3], escala=r[0], psm=r[1], conf_min=0, binarizar=r[2]))
             for p in sorted(l, key=lambda p: p.x)),
-        [(3, 11, False), (4, 11, False), (3, 6, False), (4, 6, False),
-         (5, 11, False), (3, 11, True), (4, 11, True)])
+        [(3, 11, False, larga), (4, 11, False, larga), (3, 6, False, larga),
+         (4, 6, False, larga), (5, 11, False, larga), (3, 11, True, larga),
+         (4, 11, True, larga), (3, 7, False, campo), (4, 7, False, campo),
+         (3, 11, True, campo), (4, 7, True, campo)])
 
 
 # letras e numeros que o OCR troca entre si viram a mesma coisa
@@ -261,7 +268,9 @@ def _navegador_faltou():
         ui.exigir_foco()
         lido = _texto_rapido(area)
         if (_tem("nome foi digitado corretamente", lido, 4)
-                or _tem("Windows nao pode encontrar", lido, 3)):
+                or _tem("Windows nao pode encontrar", lido, 3)
+                or _tem("typed the name correctly", lido, 4)
+                or _tem("Windows cannot find", lido, 3)):
             return True
         if _no_login(lido):
             return False
@@ -286,6 +295,14 @@ def abrir_anonima():
                   "guia anonima.")
 
 
+def _menu_em_ingles(area):
+    """O menu Iniciar aberto na tela e de um Windows em ingles?"""
+    lido = _texto_rapido(area)
+    return any(_tem(t, lido, 2) for t in (
+        "Type here to search", "Search the web", "See web results",
+        "Best match", "Run as administrator"))
+
+
 def _executar(linha):
     import ocr
     from ui import pyautogui
@@ -296,8 +313,14 @@ def _executar(linha):
     x, y = botao_iniciar(ui._capturar(area))
     ui.mover_e_clicar(area[0] + x, area[1] + y)
     time.sleep(2.0)
-    ui.digitar("executar")
+    ingles = _menu_em_ingles(area)
+    ui.digitar("run" if ingles else "executar")
     time.sleep(2.5)
+    # No Windows em ingles "executar" viraria uma pesquisa na internet, numa
+    # janela comum: olha o resultado antes do Enter.
+    if not ingles and _menu_em_ingles(area):
+        ui.digitar("run", limpar=True)
+        time.sleep(2.5)
     ui.exigir_foco()
     pyautogui.press("enter")
     time.sleep(1.5)
@@ -380,8 +403,12 @@ def entrar(acesso):
         t = _texto()
         if _tem("senha incorretos", t, 2) or _tem("usuario esta desativado", t, 2):
             raise ErroRPA("O NFE Control recusou o login do robo.")
-        if _tem("Salvar senha", t, 1) and not _no_login(t):
-            # o navegador oferece guardar a senha e cobre o botao: nunca aceita
+        if (any(_tem(aviso, t, 1) for aviso in (
+                "Salvar senha", "Save password", "Save your password",
+                "Translate page from", "Translate this page"))
+                and not _no_login(t)):
+            # o navegador oferece guardar a senha (ou traduzir a pagina, no
+            # Windows em ingles) e cobre o botao: nunca aceita
             _tecla("esc")
         if _tem("conexao. Verifique", t, 1):
             quedas += 1
@@ -415,17 +442,67 @@ def ler_resultado(texto):
             "erros": int(e.group(1).replace(".", "")) if e else 0}
 
 
-def importar(botao, arquivo, parar=lambda: False):
+def _cancelar_da_janela(palavras):
+    """
+    Ponto do botao Cancelar da janela Abrir, ou None. So vale com outro texto
+    da janela no lugar certo: o botao Abrir logo a esquerda, o rotulo Nome na
+    linha de cima, ou "Organizar"/"Nova pasta" no alto. A pagina do site atras
+    dela tem textos parecidos ("canceladas registradas").
+    """
     import ocr
+
+    def pontos(*frases, exato=False):
+        return [(x + w / 2.0, y + h / 2.0) for f in frases
+                for q, _c, (x, y, w, h), _r in ocr._candidatos_de(f, palavras)
+                if q <= 1 or not exato]
+
+    abrir, nome = pontos("Abrir", "Open"), pontos("Nome", "File name")
+    alto = pontos("Organizar", "Organize", "Nova pasta", "New folder")
+    for x, y in pontos("Cancelar", "Cancel", exato=True):
+        if (any(0 < x - a <= ui.px(190) and abs(y - b) <= ui.px(8)
+                for a, b in abrir)
+                or any(ui.px(400) <= x - a <= ui.px(1000)
+                       and ui.px(15) <= y - b <= ui.px(50) for a, b in nome)
+                or any(x - a >= ui.px(250) and y - b >= ui.px(150)
+                       for a, b in alto)):
+            return int(x), int(y)
+    return None
+
+
+def _esperar_janela_abrir(timeout=40):
+    import ocr
+    limite = time.time() + timeout
+    while time.time() < limite:
+        ui.exigir_foco()
+        for escala in (None, 3):
+            ponto = _cancelar_da_janela(ocr.varrer(escala=escala))
+            if ponto:
+                log("janela Abrir na tela, botao Cancelar em {}".format(ponto))
+                return ponto
+        time.sleep(0.5)
+    ui.print_tela("09_janela_abrir_NAO_apareceu")
+    raise ErroRPA("A janela Abrir nao apareceu depois de clicar em Importar. "
+                  "Veja o print 09_janela_abrir_NAO_apareceu.")
+
+
+def importar(botao, arquivo, parar=lambda: False):
     import numpy as np
     from ui import pyautogui
     ui.exigir_foco()
     ui.mover_e_clicar(*botao)
-    cancelar = ocr.esperar("Cancelar", timeout=30, descricao="janela Abrir")
-    time.sleep(1.0)
-    ui.digitar("%USERPROFILE%\\Desktop\\" + arquivo)
-    ui.print_tela("09_arquivo_escolhido")
-    if not _nome_confere(cancelar, arquivo):
+    for tentativa in (1, 2):
+        cancelar = _esperar_janela_abrir()
+        time.sleep(1.0)
+        if tentativa > 1:       # cursor de volta no campo Nome
+            _tecla("alt", "n")
+            time.sleep(0.5)
+        ui.digitar("%USERPROFILE%\\Desktop\\" + arquivo, limpar=tentativa > 1)
+        ui.print_tela("09_arquivo_escolhido")
+        if _nome_confere(cancelar, arquivo):
+            break
+        log("nao conferi o nome do arquivo na janela Abrir ({} de 2)".format(
+            tentativa), "WARN")
+    else:
         _tecla("esc")
         raise ErroRPA("Nao consegui conferir o nome do arquivo na janela Abrir.")
     ui.exigir_foco()

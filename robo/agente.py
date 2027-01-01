@@ -10,6 +10,7 @@ Com o login do robo salvo, cada servidor tambem importa o .zip no NFE Control
   python agente.py --configurar     # login do robo no NFE Control (uma vez)
   python agente.py                  # deixar aberto
 
+No dia a dia quem abre e o vigia.pyw, sem janela, junto com o Windows.
 O PC precisa ficar desbloqueado, com o Master Control aberto e logado.
 """
 
@@ -39,6 +40,7 @@ import ui
 from ui import ErroRPA, log
 
 PULSO_LIVRE, PULSO_RODANDO = 15, 5
+AVISO_ANTES = 10        # segundos do aviso na tela antes de comecar
 ARQUIVO_ACESSO = config.BASE_DIR / "acesso_site.dat"
 
 
@@ -56,6 +58,16 @@ def tela_bloqueada():
         return True
     u.CloseDesktop(h)
     return False
+
+
+def avisar_no_pc(texto, segundos):
+    """
+    O agente roda sem janela: avisa quem estiver no PC antes de pegar o mouse.
+    False = a pessoa clicou em Cancelar. Sem resposta, segue.
+    """
+    # 0x51031 = OK/Cancelar, com icone de aviso, na frente das outras janelas
+    return ctypes.WinDLL("user32").MessageBoxTimeoutW(
+        None, texto, "Robo NFE Control", 0x51031, 0, int(segundos * 1000)) != 2
 
 
 def _sem_dados_de_acesso(texto):
@@ -282,7 +294,14 @@ class Agente(object):
             por_loja = {s.loja: s for s in srv.descobrir()}
             log("busca #{}: {:%d/%m/%Y} a {:%d/%m/%Y} em {} servidor(es)"
                 .format(pedido["id"], d_ini, d_fim, len(pedido["servidores"])))
-            ui.contagem_regressiva(config.COUNTDOWN_INICIAL)
+            if not avisar_no_pc(
+                    "O robô vai usar o mouse e o teclado deste PC para buscar "
+                    "XMLs em {} servidor(es).\n\nEle começa em {} segundos. "
+                    "Para não começar, clique em Cancelar.\n\nPara parar no "
+                    "meio, leve o mouse até o canto superior esquerdo da tela."
+                    .format(len(pedido["servidores"]), AVISO_ANTES), AVISO_ANTES):
+                self.parar.set()
+                fim["detalhe"] = "Cancelada no PC do robô"
             for loja in pedido["servidores"]:
                 if self.parar.is_set():
                     break

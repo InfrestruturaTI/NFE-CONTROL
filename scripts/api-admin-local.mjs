@@ -1,4 +1,4 @@
-// /api/admin, /api/robo e /api/robo-agente do painel local (npm run dev). Usa as mesmas funções da Vercel (api/*.js), que precisam da chave secret:
+// Funções /api/admin, /api/robo e /api/robo-agente do painel local (npm run dev). Usa as mesmas funções da Vercel (api/*.js), que precisam da chave secret:
 // coloque SUPABASE_SECRET_KEY=... em painel-app/.env.local (não vai para o navegador nem para o repositório).
 // Sem a chave, o painel abre e reconhece o papel de quem entrou; só a gestão de usuários e a busca de XMLs ficam indisponíveis.
 import { pathToFileURL } from 'node:url'
@@ -21,7 +21,7 @@ export function apiAdminLocal({ arquivo, robo, agente, url, chave, secret, admin
           for await (const p of req) { if ((n += p.length) > MAX) return res.status(413).json({ erro: 'Pedido grande demais' }); partes.push(p) }
           req.body = JSON.parse(Buffer.concat(partes).toString() || '{}')
           if (secret) {
-            Object.assign(process.env, { SUPABASE_URL: url, SUPABASE_SECRET_KEY: secret, ADMIN_EMAILS: admins, ...(roboChave && { ROBO_CHAVE: roboChave }) })
+            Object.assign(process.env, { SUPABASE_URL: url, SUPABASE_SECRET_KEY: secret, ADMIN_EMAILS: admins, ...(roboChave && { ROBO_CHAVE: roboChave }), ...(process.platform === 'win32' && { ROBO_LOCAL: '1' }) })
             funcoes[arq] ??= (await import(pathToFileURL(arq).href + '?v=' + Date.now())).default   // sem isso, o Node repete a versão antiga quando o Vite reinicia
             return await funcoes[arq](req, res)
           }

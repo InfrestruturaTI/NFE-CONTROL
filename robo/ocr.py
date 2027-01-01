@@ -79,6 +79,11 @@ def _achar_exe():
         if os.path.isfile(p):
             return p
 
+    # o que veio no pacote do robo (empacotar.py), ao lado da pasta dele
+    p = str(config.BASE_DIR.parent / "tesseract" / "tesseract.exe")
+    if os.path.isfile(p):
+        return p
+
     # 2) no PATH
     from shutil import which
     p = which("tesseract")
@@ -671,7 +676,35 @@ def _coerente(grupo):
     return h <= max(alt * 6, 12) and w <= max(alt * 45, 60)
 
 
+# Alguns servidores tem o Windows em ingles (visto no FB 07). So textos do
+# Windows entram aqui: o Colibri e o site sao sempre em portugues.
+EM_INGLES = {
+    "Salvar como": "Save As",
+    "Ocultar pastas": "Hide Folders",
+    "Nova pasta": "New folder",
+    "Area de Trabalho": "Desktop",
+    "Nome": "File name",
+    "Cancelar": "Cancel",
+    "Deseja substitui-lo": "Do you want to replace it",
+    "Mostrar mais detalhes": "Show more details",
+}
+
+
 def _candidatos(texto, palavras):
+    """Candidatos da frase e, se ela e do Windows, tambem do nome em ingles."""
+    achados = _candidatos_de(texto, palavras)
+    ingles = EM_INGLES.get(texto)
+    if ingles:
+        # palavra curta so vale inteira e certa: "Cancel" com um erro casava
+        # com um pedaco de "canceladas"
+        curta = len(ingles) <= 6
+        achados = sorted(achados + [c for c in _candidatos_de(ingles, palavras)
+                                    if c[0] <= 1 or not curta],
+                         key=lambda c: (c[0], -c[1]))
+    return achados
+
+
+def _candidatos_de(texto, palavras):
     """
     Acha todos os trechos que casam com a frase.
 
